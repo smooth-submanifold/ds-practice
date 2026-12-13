@@ -241,7 +241,7 @@ int main()
 
     t=h->item[1];
     printCode(t,n,weight);
-    printf("WPL:%d\n",wsl);
+    printf("WPL: %d\n",wsl);
 
     FreeH(h);
     return 0;
