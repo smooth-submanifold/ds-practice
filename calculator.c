@@ -60,8 +60,7 @@ Error parse_factor(const char *s,size_t *pos,long long *out)
     char c=s[*pos];
 
     if(is_digit(c)){
-        parse_number(s,pos,out);
-        return CALC_OK;
+        return parse_number(s,pos,out);;
     }
 
     if(c=='('){
