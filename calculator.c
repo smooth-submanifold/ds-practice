@@ -16,12 +16,12 @@ void print_error(Error err)
 {
     switch (err)
     {
-        case 0:break;
-        case 1:printf("Divide Zero Error\n");break;
-        case 2:printf("Syntax Error\n");break;
-        case 3:printf("Bad Char Error\n");break;
-        case 4:printf("Trailing Error\n");break;
-        case 5:printf("Overflow Error\n");break;
+        case CALC_OK        :break;
+        case CALC_DIVZERO   :printf("error: divzero\n");break;
+        case CALC_SYNTAX    :printf("error: syntax\n");break;
+        case CALC_BADCHAR   :printf("error: badchar\n");break;
+        case CALC_TRAILING  :printf("error: trailing\n");break;
+        case CALC_OVERFLOW  :printf("error: overflow\n");break;
     }
 }
 
@@ -38,7 +38,7 @@ int is_digit(char c)
     return c>='0' && c<='9';
 }
 
-Error parse_number(const char *s,size_t *pos,int *out)
+Error parse_number(const char *s,size_t *pos,long long *out)
 {
     if(!is_digit(s[*pos])) return CALC_SYNTAX;
 
@@ -52,9 +52,9 @@ Error parse_number(const char *s,size_t *pos,int *out)
     return CALC_OK;
 }
 
-Error parse_factor(const char *s,size_t *pos,int *out)
+Error parse_factor(const char *s,size_t *pos,long long *out)
 {
-    Error parse_expr(const char *s,size_t *pos,int *out);
+    Error parse_expr(const char *s,size_t *pos,long long *out);
     skip_space(s,pos);
     char c=s[*pos];
 
@@ -85,7 +85,7 @@ Error parse_factor(const char *s,size_t *pos,int *out)
     return CALC_BADCHAR;
 }
 
-Error parse_term(const char *s,size_t *pos,int *out)
+Error parse_term(const char *s,size_t *pos,long long *out)
 {
     Error rc=parse_factor(s,pos,out);
     if(rc!=CALC_OK) return rc;
@@ -96,7 +96,7 @@ Error parse_term(const char *s,size_t *pos,int *out)
         if(c!='*' && c!='/') break;
         (*pos)++;
         
-        int right;
+        long long right;
         rc=parse_factor(s,pos,&right);
         if(rc!=CALC_OK) return rc;
 
@@ -110,12 +110,12 @@ Error parse_term(const char *s,size_t *pos,int *out)
     return CALC_OK;
 }
 
-Error parse_expr(const char *s,size_t *pos,int *out)
+Error parse_expr(const char *s,size_t *pos,long long *out)
 {
     Error rc=parse_term(s,pos,out);
     if(rc!=CALC_OK) return rc;
     
-    int right;
+    long long right;
     while(1){
         skip_space(s,pos);
         char c=s[*pos];
@@ -136,7 +136,7 @@ int main()
 {
     size_t maxin=MAXINPUT+1;
     char s[maxin];
-    fgets(s,maxin,stdin);
+    if(fgets(s,maxin,stdin)==NULL) return 0;
 
     size_t pos=0;
     skip_space(s,&pos);
@@ -145,13 +145,18 @@ int main()
         return 1;
     }
 
-    int out;
+    long long out;
     Error rc=parse_expr(s,&pos,&out);
     if(rc!=CALC_OK){
         print_error(rc);
         return 1;
     }
+    skip_space(s,&pos);
+    if(s[pos]!='\0'){
+        print_error(CALC_TRAILING);
+        return 1;
+    }
 
-    printf("%d\n",out);
+    printf("%lld\n",out);
     return 0;
 }
