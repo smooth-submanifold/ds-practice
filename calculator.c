@@ -42,7 +42,7 @@ Error parse_number(const char *s,size_t *pos,long long *out)
 {
     if(!is_digit(s[*pos])) return CALC_SYNTAX;
 
-    int n=0;
+    long long n=0;
     while(is_digit(s[*pos])){
         n=n*10+(s[*pos]-'0');
         (*pos)++;
@@ -55,6 +55,7 @@ Error parse_number(const char *s,size_t *pos,long long *out)
 Error parse_factor(const char *s,size_t *pos,long long *out)
 {
     Error parse_expr(const char *s,size_t *pos,long long *out);
+
     skip_space(s,pos);
     char c=s[*pos];
 
@@ -73,6 +74,13 @@ Error parse_factor(const char *s,size_t *pos,long long *out)
         return CALC_OK;
     }
 
+    if(c=='+'){
+        (*pos)++;
+        Error rc=parse_factor(s,pos,out);
+        if(rc!=CALC_OK) return rc;
+        return CALC_OK;
+    }
+
     if(c=='-'){
         (*pos)++;
         Error rc=parse_factor(s,pos,out);
@@ -82,6 +90,7 @@ Error parse_factor(const char *s,size_t *pos,long long *out)
     }
 
     if(c=='\0' || c==')') return CALC_SYNTAX;
+    if(c=='+' || c=='-' || c=='*' || c=='/') return CALC_SYNTAX;
     return CALC_BADCHAR;
 }
 
@@ -90,13 +99,13 @@ Error parse_term(const char *s,size_t *pos,long long *out)
     Error rc=parse_factor(s,pos,out);
     if(rc!=CALC_OK) return rc;
 
+    long long right;
     while(1){
         skip_space(s,pos);
         char c=s[*pos];
         if(c!='*' && c!='/') break;
         (*pos)++;
         
-        long long right;
         rc=parse_factor(s,pos,&right);
         if(rc!=CALC_OK) return rc;
 
