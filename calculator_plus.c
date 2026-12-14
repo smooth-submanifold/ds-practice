@@ -196,11 +196,15 @@ int main()
 
     double out;
     Error rc=parse_expr(s,&pos,&out);
-    if(isinf(out)) rc=CALC_OVERFLOW;
     if(rc!=CALC_OK){
         print_error(rc);
         return 1;
     }
+    if(isinf(out)){
+        print_error(CALC_OVERFLOW);
+        return 1;
+    }
+
     skip_space(s,&pos);
     if(s[pos]!='\0'){
         print_error(CALC_TRAILING);
