@@ -148,14 +148,14 @@ Error parse_expr(const char *s,size_t *pos,long long *out)
     return CALC_OK;
 }
 
-int is_exit(char *s,size_t *pos)
+int is_exit(const char *s)
 {
-    skip_space(s,pos);
-    if(s[*pos]=='e') (*pos)++;
-    if(s[*pos]=='x') (*pos)++;
-    if(s[*pos]=='i') (*pos)++;
-    if(s[*pos]=='t') return 1;
-    return 0;
+    size_t p=0;
+    skip_space(s,&p);
+    if(strncmp(s+p,"exit",4) != 0) return 0;
+    p+=4;
+    skip_space(s,&p);
+    return s[p]=='\0';
 }
 
 int main()
@@ -163,7 +163,7 @@ int main()
     size_t maxin=MAXINPUT+1;
     char s[maxin];
     long long out;
-    size_t pos=0;
+    size_t pos;
     size_t len;
 
     while(1){
@@ -174,7 +174,7 @@ int main()
             s[len-1]='\0';
             if(strlen(s)==0) continue;
         }
-        if(is_exit(s,&pos)) break;
+        if(is_exit(s)) break;
 
         pos=0;
         skip_space(s,&pos);
