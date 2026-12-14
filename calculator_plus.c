@@ -1,5 +1,6 @@
 #include<stdio.h>
 #include<string.h>
+#include<math.h>
 
 #define MAXINPUT 1024
 
@@ -9,7 +10,8 @@ typedef enum{
     CALC_SYNTAX     = 2,
     CALC_BADCHAR    = 3,
     CALC_TRAILING   = 4,
-    CALC_OVERFLOW   = 5
+    CALC_OVERFLOW   = 5,
+    CALC_DOMAIN     = 6
 } Error;
 
 void print_error(Error err)
@@ -22,6 +24,7 @@ void print_error(Error err)
         case CALC_BADCHAR   :printf("error: badchar\n");break;
         case CALC_TRAILING  :printf("error: trailing\n");break;
         case CALC_OVERFLOW  :printf("error: overflow\n");break;
+        case CALC_DOMAIN    :printf("error: domainerr\n");break;
     }
 }
 
@@ -42,7 +45,7 @@ Error parse_number(const char *s,size_t *pos,double *out)
 {
     if(!is_digit(s[*pos])) return CALC_SYNTAX;
 
-    double n=0;
+    double n=0.0;
     while(is_digit(s[*pos])){
         n=n*10+(s[*pos]-'0');
         (*pos)++;
@@ -63,7 +66,7 @@ Error parse_number(const char *s,size_t *pos,double *out)
     return CALC_OK;
 }
 
-Error parse_factor(const char *s,size_t *pos,double *out)
+Error parse_primary(const char *s,size_t *pos,double *out)
 {
     Error parse_expr(const char *s,size_t *pos,double *out);
 
@@ -71,7 +74,7 @@ Error parse_factor(const char *s,size_t *pos,double *out)
     char c=s[*pos];
 
     if(is_digit(c)){
-        return parse_number(s,pos,out);;
+        return parse_number(s,pos,out);
     }
 
     if(c=='('){
@@ -84,29 +87,56 @@ Error parse_factor(const char *s,size_t *pos,double *out)
         return CALC_OK;
     }
 
+    if(c=='\0' || c==')' || c=='*' || c=='/' || c=='.' || c=='^') return CALC_SYNTAX;
+    return CALC_BADCHAR;
+}
+
+Error parse_power(const char *s,size_t *pos,double *out)
+{
+    Error parse_unary(const char *s,size_t *pos,double *out);
+    skip_space(s,pos);
+    Error rc=parse_primary(s,pos,out);
+    if(rc!=CALC_OK) return rc;
+
+    skip_space(s,pos);
+    if(s[*pos]=='^'){
+        double power;
+        (*pos)++;
+        rc=parse_unary(s,pos,&power);
+        if(rc!=CALC_OK) return rc;
+
+        *out=pow(*out,power);
+        if(isnan(*out)) return CALC_DOMAIN;
+    }
+    return CALC_OK;
+}
+
+Error parse_unary(const char *s,size_t *pos,double *out)
+{
+    skip_space(s,pos);
+    char c=s[*pos];
+
     if(c=='+'){
         (*pos)++;
-        Error rc=parse_factor(s,pos,out);
+        Error rc=parse_unary(s,pos,out);
         if(rc!=CALC_OK) return rc;
         return CALC_OK;
     }
 
     if(c=='-'){
         (*pos)++;
-        Error rc=parse_factor(s,pos,out);
+        Error rc=parse_unary(s,pos,out);
         if(rc!=CALC_OK) return rc;
         *out=-*out;
         return CALC_OK;
     }
 
-    if(c=='\0' || c==')') return CALC_SYNTAX;
-    if(c=='+' || c=='-' || c=='*' || c=='/' || c=='.') return CALC_SYNTAX;
-    return CALC_BADCHAR;
+    return parse_power(s,pos,out);
 }
 
 Error parse_term(const char *s,size_t *pos,double *out)
 {
-    Error rc=parse_factor(s,pos,out);
+    Error rc=parse_unary(s,pos,out);
     if(rc!=CALC_OK) return rc;
 
     double right;
@@ -116,7 +146,7 @@ Error parse_term(const char *s,size_t *pos,double *out)
         if(c!='*' && c!='/') break;
         (*pos)++;
         
-        rc=parse_factor(s,pos,&right);
+        rc=parse_unary(s,pos,&right);
         if(rc!=CALC_OK) return rc;
 
         if(c=='*') *out=*out * right;
@@ -166,6 +196,7 @@ int main()
 
     double out;
     Error rc=parse_expr(s,&pos,&out);
+    if(isinf(out)) rc=CALC_OVERFLOW;
     if(rc!=CALC_OK){
         print_error(rc);
         return 1;
